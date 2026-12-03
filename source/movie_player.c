@@ -43,7 +43,7 @@
 typedef struct {
   uint8_t *y, *u, *v;
   double pts;
-} VideoFrame;
+} MovieFrame;
 
 static struct {
   volatile int active;
@@ -63,7 +63,7 @@ static struct {
   int width, height;
 
   // video frame ring: decoder produces, render consumes
-  VideoFrame frames[NUM_VFRAMES];
+  MovieFrame frames[NUM_VFRAMES];
   int frame_read, frame_write, frame_count;
   mtx_t lock;
   cnd_t can_produce;
@@ -285,7 +285,7 @@ static void push_video_frame(const AVFrame *frm) {
     mtx_unlock(&mp.lock);
     return;
   }
-  VideoFrame *slot = &mp.frames[mp.frame_write];
+  MovieFrame *slot = &mp.frames[mp.frame_write];
   copy_plane(slot->y, frm->data[0], mp.width, mp.height, frm->linesize[0]);
   copy_plane(slot->u, frm->data[1], mp.width / 2, mp.height / 2, frm->linesize[1]);
   copy_plane(slot->v, frm->data[2], mp.width / 2, mp.height / 2, frm->linesize[2]);
@@ -531,7 +531,7 @@ static int gl_init(void) {
   return 1;
 }
 
-static void gl_upload_frame(const VideoFrame *f) {
+static void gl_upload_frame(const MovieFrame *f) {
   const int realloc_tex = (gl.tex_w != mp.width || gl.tex_h != mp.height);
   const uint8_t *planes[3] = { f->y, f->u, f->v };
   // the planes are tightly packed and the chroma width can be odd-sized;
